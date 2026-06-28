@@ -67,13 +67,20 @@ export default function DashboardPage() {
   // choisi de revoir un bulletin précédent, seuls ses points restent visibles.
   const { allowedIds } = useMapDisplaySelection();
   const pointsByZone = useMemo(() => {
-    if (!allowedIds) return allPointsByZone;
+    // Affichage dynamique : on ne montre que les points du bulletin réellement
+    // affiché — celui choisi par l'admin (allowedIds) sinon le bulletin actif.
+    // On n'affiche plus tout l'historique des points jamais enregistrés, qui
+    // apparaissait en gris « sans donnée » et encombrait la carte alors qu'il
+    // n'appartient pas au bulletin courant.
+    const filterFn = allowedIds
+      ? (p) => allowedIds.has(p.id)
+      : (p) => activeResults.has(p.id);
     const out = {};
     for (const [zoneId, pts] of Object.entries(allPointsByZone)) {
-      out[zoneId] = pts.filter(p => allowedIds.has(p.id));
+      out[zoneId] = pts.filter(filterFn);
     }
     return out;
-  }, [allPointsByZone, allowedIds]);
+  }, [allPointsByZone, allowedIds, activeResults]);
 
   const [selectedMapZone, setSelectedMapZone] = useState(null);
   const [selectedPoint,   setSelectedPoint]   = useState(null);

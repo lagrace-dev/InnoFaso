@@ -62,7 +62,11 @@ export function useComputedZones(activeResults = null) {
               const importedStatus = results.length > 0 ? resultStatus(results) : null;
               return {
                 ...pt,
-                ufc: importedUfc ?? pt.ufc,
+                // Statut/alertes pilotés UNIQUEMENT par le bulletin actif : on ne
+                // retombe plus sur pt.ufc (dernière mesure stockée en base). Sinon
+                // une zone restait en alerte même sans aucun bulletin chargé, à
+                // cause d'une valeur héritée d'un import précédent.
+                ufc: results.length > 0 ? importedUfc : null,
                 importedStatus,
                 hasImportedResult: results.length > 0,
               };

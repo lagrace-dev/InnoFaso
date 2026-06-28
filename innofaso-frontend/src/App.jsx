@@ -7,6 +7,7 @@ import Topbar        from "./components/Topbar";
 import AlertsPage    from "./components/AlertsPage";
 import DashboardPage from "./pages/DashboardPage";
 import HistoryPage   from "./pages/HistoryPage";
+import EnvironmentTrendChart from "./components/EnvironmentTrendchart";
 import SettingsPage  from "./pages/SettingsPage";
 import CartoPage     from "./pages/CartoPage";
 
@@ -34,6 +35,10 @@ function useClock() {
   return clock;
 }
 
+// Vues réservées à l'administrateur connecté. À la déconnexion on quitte
+// ces vues, et elles ne sont jamais rendues sans utilisateur (garde ci-dessous).
+const ADMIN_ONLY = new Set(["admin", "settings", "rapport"]);
+
 function Router({ activeNav }) {
   switch (activeNav) {
     case "dashboard": return <DashboardPage />;
@@ -41,6 +46,7 @@ function Router({ activeNav }) {
     case "alerts":    return <AlertsPage />;
     case "admin":     return <AdminPage />;
     case "history":   return <HistoryPage />;
+    case "tendances": return <EnvironmentTrendChart />;
     case "rapport":   return <AIReportsPage />;
     case "settings":  return <SettingsPage />;
     default:          return <DashboardPage />;
@@ -54,7 +60,14 @@ function InnerApp() {
   const [showLogin, setShowLogin] = useState(false);
 
   useEffect(() => {
-    if (user) { setActiveNav("admin"); setShowLogin(false); }
+    if (user) {
+      setActiveNav("admin");
+      setShowLogin(false);
+    } else {
+      // Déconnexion : on quitte toute vue réservée à l'admin et on revient au
+      // tableau de bord — sinon AdminPage restait affichée et modifiable.
+      setActiveNav((prev) => (ADMIN_ONLY.has(prev) ? "dashboard" : prev));
+    }
   }, [user]);
 
   const handleAdminClick = () => {
@@ -65,7 +78,7 @@ function InnerApp() {
   useEffect(() => {
     const handler = (e) => {
       const to = e.detail?.to || "admin";
-      if (to === "admin" && !user) { setShowLogin(true); return; }
+      if (ADMIN_ONLY.has(to) && !user) { setShowLogin(true); return; }
       setActiveNav(to);
     };
     window.addEventListener("innofaso:navigate", handler);
@@ -80,21 +93,24 @@ function InnerApp() {
     return <LoginPage onBack={() => setShowLogin(false)} />;
   }
 
-  const isCarto = activeNav === "carto";
+  // Garde-fou : déconnecté, aucune vue réservée à l'admin ne doit s'afficher,
+  // même si activeNav y est resté coincé (ceinture + bretelles avec l'effet).
+  const safeNav = (!user && ADMIN_ONLY.has(activeNav)) ? "dashboard" : activeNav;
+  const isCarto = safeNav === "carto";
 
   return (
     <div className="app-root">
       <Sidebar
-        activeNav={activeNav}
+        activeNav={safeNav}
         setActiveNav={setActiveNav}
         onAdminClick={handleAdminClick}
         isAdminLoggedIn={!!user}
       />
       <div className="main-area">
-        <Topbar clock={clock} activeNav={activeNav} />
+        <Topbar clock={clock} activeNav={safeNav} />
         <main className="main-content">
           <div className={`scroll-area${isCarto ? " scroll-area--map" : ""}`}>
-            <Router activeNav={activeNav} />
+            <Router activeNav={safeNav} />
           </div>
         </main>
       </div>

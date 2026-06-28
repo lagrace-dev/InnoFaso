@@ -8,6 +8,7 @@ import { ZONES } from "../map/factoryData.js";
 const PAGE_META = {
   dashboard: { title: "Tableau de bord",  sub: "Surveillance microbiologique en temps réel · InnoFaso SA" },
   history:   { title: "Historique",       sub: "Évolution des niveaux microbiologiques par zone" },
+  tendances: { title: "Tendances E1",      sub: "Évolution UFC/cm² par point — Environnement 1" },
   alerts:    { title: "Alertes actives",  sub: "Zones en dépassement ou sous surveillance renforcée" },
   settings:  { title: "Paramètres",       sub: "Configuration des seuils et informations du site" },
   admin:     { title: "Administration",   sub: "Gestion des zones, utilisateurs et données" },
